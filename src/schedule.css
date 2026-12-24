@@ -1,0 +1,384 @@
+.views {
+  display: flex;
+  padding: 3px;
+  background: var(--well);
+  border-radius: 11px;
+  gap: 2px;
+  max-width: 100%;
+  overflow: auto;
+}
+.views button {
+  font-size: 0.8125rem;
+}
+.views button[aria-pressed="true"] {
+  color: var(--ink);
+  background: var(--card);
+  box-shadow: 0 1px 3px #0001;
+}
+.fields.projectFields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.schedule {
+  --accent: var(--status1, light-dark(#226850, #79cbb1));
+}
+.periodTools {
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.periodTools h2 {
+  font-size: 1.125rem;
+  text-align: center;
+  min-width: 145px;
+}
+.periodTools label {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+  gap: 7px;
+  cursor: pointer;
+  font-size: 0.8125rem;
+}
+.periodTools input {
+  accent-color: var(--action, #21684f);
+  width: auto;
+}
+.phase0 {
+  --tone: var(--status0, #8a919c);
+}
+.phase1 {
+  --tone: var(--status1, #5682ce);
+}
+.phase2 {
+  --tone: var(--status2, #da9325);
+}
+.phase3 {
+  --tone: var(--status3, #32966f);
+}
+.scheduleLegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 17px 0;
+  color: var(--sub);
+  font-size: 0.75rem;
+}
+.scheduleLegend span:before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  background: var(--tone);
+  border-radius: 50%;
+  margin-right: 6px;
+}
+.scheduleScroll {
+  overflow: auto;
+  max-height: 68vh;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+}
+.scheduleScroll > p {
+  text-align: center;
+  padding: 20px;
+}
+.timeline {
+  display: grid;
+}
+.timelineRow {
+  display: contents;
+}
+.rowName,
+.dayNumber {
+  background: var(--card);
+  border-radius: 0;
+  border-right: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  padding: 10px;
+  justify-content: center;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+.rowName {
+  left: 0;
+  justify-content: flex-start;
+  z-index: 3;
+  color: var(--ink);
+  padding-left: 14px;
+}
+button.rowName {
+  top: auto;
+  z-index: 1;
+  text-align: left;
+  border-top: 1px solid var(--line);
+}
+.rowName div {
+  min-width: 0;
+}
+.rowName b,
+.rowName small {
+  display: block;
+  font-size: 0.8125rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rowName small {
+  white-space: normal;
+  text-wrap: balance;
+  font-size: 0.6875rem;
+  margin: 4px 0 0;
+}
+.rowName svg {
+  flex-shrink: 0;
+  color: var(--sub);
+}
+.dayNumber {
+  font-size: 0.75rem;
+  color: var(--sub);
+  padding: 9px 0;
+}
+.track {
+  grid-column: 2/-1;
+  display: grid;
+  align-items: center;
+  border-top: 1px solid var(--line);
+  background-image: linear-gradient(to left, var(--line) 1px, transparent 1px);
+}
+.track > * {
+  grid-row: 1;
+}
+.track i {
+  align-self: stretch;
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+.track button {
+  color: var(--tone);
+  padding: 3px;
+  z-index: 0;
+}
+.track .bar {
+  background: var(--tone);
+  height: 19px;
+  border-radius: 6px;
+  margin: 0;
+  min-width: 4px;
+  padding: 0;
+}
+.track .bar:hover {
+  filter: brightness(0.88);
+}
+.milestone svg {
+  fill: currentColor;
+}
+.track .jump {
+  grid-column: 1/-1;
+  justify-self: start;
+  margin-left: 10px;
+  color: var(--sub);
+  font-size: 0.75rem;
+  background: var(--well);
+  padding: 5px 9px;
+}
+.monthGrid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(110px, 1fr));
+  min-width: 770px;
+  background: var(--well);
+}
+.monthGrid > b {
+  position: sticky;
+  top: 0;
+  background: var(--well);
+  padding: 12px;
+  text-align: center;
+  color: var(--sub);
+  font-size: 0.75rem;
+}
+.monthDay {
+  background: var(--card);
+  border-top: 1px solid var(--line);
+  border-right: 1px solid var(--line);
+  min-height: 100px;
+  padding: 6px;
+}
+.monthDay time {
+  display: grid;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  font-size: 0.75rem;
+  border-radius: 50%;
+}
+.schedule [aria-current="date"] {
+  background: var(--accent);
+  color: var(--card);
+}
+.monthDay > button {
+  width: 100%;
+  margin-top: 5px;
+  text-align: left;
+  justify-content: start;
+  padding: 6px;
+  align-items: start;
+  font-size: 0.75rem;
+  border-left: 3px solid var(--tone);
+  color: var(--ink);
+  background: color-mix(in srgb, var(--tone) 12%, var(--card));
+  overflow-wrap: anywhere;
+  border-radius: 5px;
+}
+.monthDay > button:hover {
+  background: var(--line);
+}
+.monthDay svg {
+  flex-shrink: 0;
+  width: 13px;
+}
+.monthDay small {
+  display: block;
+  font-size: 0.625rem;
+  margin-bottom: 3px;
+  color: var(--sub);
+}
+.undated {
+  margin-top: 20px;
+}
+.undated summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.undated > div {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.undated button {
+  border: 1px solid var(--line);
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.undated svg {
+  flex-shrink: 0;
+}
+@media (max-width: 500px) {
+  .views button {
+    padding: 8px;
+    font-size: 0.75rem;
+  }
+  .fields.projectFields {
+    grid-template-columns: 1fr;
+  }
+}
+
+.periodTools {
+  margin-bottom: 18px;
+  gap: 12px;
+}
+.periodTools .layout {
+  font-size: 0.8125rem;
+  padding: 8px 12px;
+}
+.periodNav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+}
+.periodNav h2 {
+  font-size: 0.9375rem;
+  min-width: 0;
+}
+.periodTools .scales {
+  padding: 2px;
+}
+.scales button {
+  padding: 7px 12px;
+}
+.monthGrid.Day {
+  min-width: 0;
+  grid-template-columns: 1fr;
+}
+.monthGrid.Day .monthDay {
+  padding: 14px;
+}
+.monthGrid.Day .monthDay > button {
+  padding: 12px;
+  font-size: 0.875rem;
+}
+.monthGrid.Day small {
+  font-size: 0.75rem;
+}
+.monthGrid.Week .monthDay {
+  min-height: 220px;
+}
+.monthDay time button,
+.dayNumber button {
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  color: inherit;
+  font-size: inherit;
+  border-radius: inherit;
+}
+.monthDay time button:hover,
+.dayNumber button:hover {
+  color: var(--ink);
+}
+.dayNumber {
+  padding: 0;
+}
+.dayNumber button {
+  min-height: 38px;
+}
+@media (max-width: 650px) {
+  .periodTools {
+    gap: 7px;
+  }
+  .periodNav h2 {
+    font-size: 0.8125rem;
+  }
+  .periodTools label {
+    margin-left: 0;
+  }
+  .periodTools .scales {
+    max-width: 100%;
+  }
+  .scales button {
+    padding: 7px 9px;
+  }
+}
+
+.ganttRange {
+  width: auto;
+  margin: 0;
+  padding: 8px 10px;
+  font-size: 0.8125rem;
+  background: var(--card);
+}
+.dayNumber.grouped button {
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 2px;
+}
+.grouped span {
+  font-size: 0.6875rem;
+  opacity: 0.9;
+}
+.periodDivider {
+  align-self: stretch;
+  border-right: 1px solid var(--line);
+  pointer-events: none;
+}
+.track .todayLine {
+  border-left: 2px solid var(--accent);
+}
+.track .milestone {
+  justify-self: center;
+  min-width: 20px;
+  padding: 0;
+}

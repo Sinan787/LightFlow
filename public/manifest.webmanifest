@@ -1,0 +1,7 @@
+{
+  "name": "LightFlow",
+  "short_name": "LightFlow",
+  "start_url": "./",
+  "display": "standalone",
+  "icons": [{ "src": "logo.svg", "type": "image/svg+xml", "sizes": "any" }]
+}

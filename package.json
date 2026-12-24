@@ -1,0 +1,88 @@
+{
+  "name": "lightflow",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "test": "node --test tests/*.test.mjs",
+    "e2e": "playwright test",
+    "desktop": "npm run build && electron .",
+    "test:desktop": "npm run build && node tests/desktop.mjs",
+    "package": "npm run build && electron-builder",
+    "package:mac": "npm run package -- --mac",
+    "package:win": "npm run package -- --win --x64",
+    "package:linux": "npm run package -- --linux --x64"
+  },
+  "overrides": {
+    "katex": "$katex"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "katex": "^0.19.1",
+    "lucide-react": "^1.96.0",
+    "prettier": "^3.10.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-markdown": "^10.1.0",
+    "rehype-katex": "^7.0.1",
+    "remark-gfm": "^4.0.1",
+    "remark-math": "^6.0.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "zod": "^4.6.7"
+  },
+  "version": "0.1.0",
+  "description": "Offline Kanban boards, schedules and local AI planning",
+  "productName": "LightFlow",
+  "author": "LightFlow",
+  "main": "desktop/main.cjs",
+  "build": {
+    "appId": "app.lightflow.desktop",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "desktop/main.cjs",
+      "desktop/icon.png",
+      "!dist/THIRD_PARTY_LICENSES.md"
+    ],
+    "icon": "desktop/icon.png",
+    "npmRebuild": false,
+    "mac": {
+      "target": [
+        "dmg"
+      ],
+      "category": "public.app-category.productivity",
+      "identity": "-"
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Office"
+    },
+    "extraResources": [
+      "LICENSE",
+      {
+        "from": "dist/THIRD_PARTY_LICENSES.md",
+        "to": "THIRD_PARTY_LICENSES.md"
+      }
+    ]
+  },
+  "license": "MIT"
+}
