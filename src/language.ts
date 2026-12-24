@@ -1,4 +1,54 @@
 const messages = {
+  "AI provider": {
+    de: "KI-Anbieter",
+    fr: "Fournisseur IA",
+    es: "Proveedor de IA",
+    tr: "YZ sağlayıcısı",
+  },
+  "No compatible models": {
+    de: "Keine kompatiblen Modelle",
+    fr: "Aucun modèle compatible",
+    es: "Sin modelos compatibles",
+    tr: "Uyumlu model yok",
+  },
+  "Check your API key and connection.": {
+    de: "API-Schlüssel und Verbindung prüfen.",
+    fr: "Vérifiez la clé API et la connexion.",
+    es: "Revisa la clave API y la conexión.",
+    tr: "API anahtarını ve bağlantıyı kontrol et.",
+  },
+  "Review cloud request": {
+    de: "Cloud-Anfrage prüfen",
+    fr: "Vérifier la requête cloud",
+    es: "Revisar solicitud a la nube",
+    tr: "Bulut isteğini incele",
+  },
+  "OpenAI may retain data. API charges apply. Check the content before sending.":
+    {
+      de: "OpenAI kann Daten aufbewahren. Die API ist kostenpflichtig. Prüfe den Inhalt vor dem Senden.",
+      fr: "OpenAI peut conserver les données. API payante. Vérifiez le contenu avant envoi.",
+      es: "OpenAI puede conservar datos. La API es de pago. Revisa el contenido antes de enviarlo.",
+      tr: "OpenAI verileri saklayabilir. API ücretlidir. Göndermeden önce içeriği incele.",
+    },
+  "Send to OpenAI": {
+    de: "An OpenAI senden",
+    fr: "Envoyer à OpenAI",
+    es: "Enviar a OpenAI",
+    tr: "OpenAI’a gönder",
+  },
+  "Session key only. Switch to Ollama or reload to clear it. Testing sends the key to OpenAI.":
+    {
+      de: "Schlüssel nur für diese Sitzung. Wechsel zu Ollama oder lade neu, um ihn zu löschen. Der Test sendet den Schlüssel an OpenAI.",
+      fr: "Clé de session uniquement. Passez à Ollama ou rechargez pour l’effacer. Le test envoie la clé à OpenAI.",
+      es: "Clave solo para esta sesión. Cambia a Ollama o recarga para borrarla. La prueba envía la clave a OpenAI.",
+      tr: "Anahtar yalnızca bu oturum içindir. Silmek için Ollama’ya geç veya yenile. Test anahtarı OpenAI’a gönderir.",
+    },
+  "Check your API key, model and quota.": {
+    de: "Prüfe API-Schlüssel, Modell und Kontingent.",
+    fr: "Vérifiez la clé API, le modèle et le quota.",
+    es: "Revisa la clave API, el modelo y la cuota.",
+    tr: "API anahtarını, modeli ve kotayı kontrol et.",
+  },
   "Good morning": {
     de: "Guten Morgen",
     fr: "Bonjour",

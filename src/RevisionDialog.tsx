@@ -84,19 +84,21 @@ export class RevisionDialog extends Component<Props> {
       if (request.signal.aborted) return;
       const code = e instanceof Error ? e.message : "";
       this.error =
-        code === "completed"
-          ? "No open tasks."
-          : code === "incomplete"
-            ? "Incomplete estimates or circular dependencies. Try again."
-            : code === "conflict"
-              ? "Dates conflict with capacity or dependencies. Review dates or recalculate."
-              : code === "local-only"
-                ? "Local-only mode could not be verified."
-                : code === "context"
-                  ? "Project and instruction are too long."
-                  : code === "missing-model"
-                    ? "Choose a model in Settings."
-                    : "No valid suggestion. Try a shorter plan.";
+        code === "declined"
+          ? undefined
+          : code === "completed"
+            ? "No open tasks."
+            : code === "incomplete"
+              ? "Incomplete estimates or circular dependencies. Try again."
+              : code === "conflict"
+                ? "Dates conflict with capacity or dependencies. Review dates or recalculate."
+                : code === "local-only"
+                  ? "Local-only mode could not be verified."
+                  : code === "context"
+                    ? "Project and instruction are too long."
+                    : code === "missing-model"
+                      ? "Choose a model in Settings."
+                      : "No valid suggestion. Try a shorter plan.";
     }
     this.request = undefined;
     this.forceUpdate();
@@ -214,9 +216,11 @@ export class RevisionDialog extends Component<Props> {
             )}
             <p>
               {model} ·{" "}
-              {tr(
-                "Only this project, its tasks, your instruction and today’s date are shared locally.",
-              )}
+              {this.props.provider.cloud
+                ? "OpenAI · Cloud"
+                : tr(
+                    "Only this project, its tasks, your instruction and today’s date are shared locally.",
+                  )}
             </p>
             <details>
               <summary>{tr("Preview context")}</summary>

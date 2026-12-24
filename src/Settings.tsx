@@ -12,11 +12,13 @@ import {
   Type,
 } from "lucide-react";
 import { tr, Locale, languages, type Message } from "./language.ts";
-import type { ModelProvider } from "./provider.ts";
+import { reviewCloud } from "./cloudReview.ts";
+import { OpenAIAdapter, OllamaAdapter } from "./provider.ts";
 
 interface Props {
   store: ChatStore;
-  provider: ModelProvider;
+  provider: OllamaAdapter | OpenAIAdapter;
+  chooseProvider: (provider: OllamaAdapter | OpenAIAdapter) => void;
   theme: string;
   update: (theme?: string) => void;
 }
@@ -38,6 +40,20 @@ export class Settings extends Component<Props> {
     this.status = undefined;
     this.models = [];
   }
+  switchProvider(cloud: boolean) {
+    this.cancel();
+    if (this.props.provider instanceof OpenAIAdapter)
+      this.props.provider.setKey("");
+    this.model = "";
+    if (!cloud) {
+      try {
+        this.model = localStorage.getItem("model:Ollama") || "";
+      } catch {}
+    }
+    this.props.chooseProvider(
+      cloud ? new OpenAIAdapter(reviewCloud) : new OllamaAdapter(),
+    );
+  }
   componentWillUnmount() {
     this.cancel();
   }
@@ -53,16 +69,24 @@ export class Settings extends Component<Props> {
       );
       if (request.signal.aborted) return;
       this.models = models;
-      this.status = models.length ? "Connected" : "No local models found";
+      this.status = models.length
+        ? "Connected"
+        : this.props.provider instanceof OpenAIAdapter
+          ? "No compatible models"
+          : "No local models found";
     } catch {
       if (request.signal.aborted) return;
-      this.status = "Connection failed. Check the local server.";
+      this.status =
+        this.props.provider instanceof OpenAIAdapter
+          ? "Check your API key and connection."
+          : "Connection failed. Check the local server.";
     }
     this.request = undefined;
     this.forceUpdate();
   }
   render() {
     const { provider, theme, update } = this.props;
+    const cloud = provider instanceof OpenAIAdapter;
     return (
       <>
         <button
@@ -234,16 +258,61 @@ export class Settings extends Component<Props> {
           </section>
           <section>
             <header>
-              <b>{provider.name}</b>
+              <label>
+                {tr("AI provider")}
+                <select
+                  style={{ width: "auto" }}
+                  value={provider.name}
+                  onChange={(e) =>
+                    this.switchProvider(e.target.value === "OpenAI")
+                  }
+                >
+                  <option>Ollama</option>
+                  <option value="OpenAI">OpenAI · Cloud</option>
+                </select>
+              </label>
+            </header>
+            {cloud && (
+              <>
+                <p>
+                  {tr(
+                    "OpenAI may retain data. API charges apply. Check the content before sending.",
+                  )}
+                </p>
+                <p>
+                  {tr(
+                    "Session key only. Switch to Ollama or reload to clear it. Testing sends the key to OpenAI.",
+                  )}
+                </p>
+                <label>
+                  API key
+                  <input
+                    className="apiKey"
+                    type="password"
+                    autoComplete="off"
+                    spellCheck={false}
+                    onChange={(e) => {
+                      this.cancel();
+                      provider.setKey(e.target.value);
+                      const hadModel = !!this.model;
+                      this.model = "";
+                      if (hadModel) update();
+                      else this.forceUpdate();
+                    }}
+                  />
+                </label>
+              </>
+            )}
+            <header>
+              <code>{provider.endpoint}</code>
               <button
                 className="layout"
-                disabled={!!this.request}
+                disabled={!!this.request || (cloud && !provider.ready)}
                 onClick={() => this.connect()}
               >
                 {tr("Test connection")}
               </button>
             </header>
-            <code>{provider.endpoint}</code>
             <p>
               {tr("Only the model list is requested. No board data is sent.")}
             </p>
@@ -256,12 +325,13 @@ export class Settings extends Component<Props> {
                   onChange={(e) => {
                     this.model = e.target.value;
                     update();
-                    try {
-                      localStorage.setItem(
-                        "model:" + provider.name,
-                        this.model,
-                      );
-                    } catch {}
+                    if (!cloud)
+                      try {
+                        localStorage.setItem(
+                          "model:" + provider.name,
+                          this.model,
+                        );
+                      } catch {}
                     this.forceUpdate();
                   }}
                 >
@@ -276,7 +346,7 @@ export class Settings extends Component<Props> {
             ) : (
               this.model && (
                 <p>
-                  {tr("Saved model")} · {this.model}
+                  {cloud ? tr("Model") : tr("Saved model")} · {this.model}
                 </p>
               )
             )}

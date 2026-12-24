@@ -572,3 +572,57 @@ test("rename preserves board chats while duplicate starts without history", asyn
     await page.evaluate(() => localStorage.getItem("lf.chat:Studio (2)")),
   ).toBeNull();
 });
+
+test("OpenAI requires per-request approval and keeps credentials in memory", async ({
+  page,
+}) => {
+  const calls = [];
+  await page.route("https://api.openai.com/**", async (route) => {
+    const req = route.request();
+    calls.push(req);
+    if (req.url().endsWith("/models"))
+      return route.fulfill({
+        json: { data: [{ id: "gpt-4.1-mini" }, { id: "gpt-image-1" }] },
+      });
+    return route.fulfill({
+      json: {
+        choices: [
+          { finish_reason: "stop", message: { content: "Cloud answer" } },
+        ],
+      },
+    });
+  });
+  await open(page);
+  await page.locator(".gear").click();
+  await page.getByLabel("AI provider").selectOption("OpenAI");
+  await page.getByLabel("API key").fill("fake-secret");
+  expect(calls).toHaveLength(0);
+  await page.getByText("Test connection").click();
+  const models = page.getByRole("combobox", { name: "Model", exact: true });
+  await expect(models.locator("option")).toHaveCount(2);
+  await models.selectOption("gpt-4.1-mini");
+  await page.keyboard.press("Escape");
+  await send(page, "Review me");
+  const review = page.getByRole("dialog", { name: "Review cloud request" });
+  await expect(review).toContainText("Review me");
+  await expect(review).not.toContainText("fake-secret");
+  await review.getByText("Cancel").click();
+  await expect(review).toHaveCount(0);
+  expect(calls).toHaveLength(1);
+  await send(page, "Only this");
+  await review.getByText("Send to OpenAI").click();
+  await expect(page.getByRole("log")).toContainText("Cloud answer");
+  expect(calls).toHaveLength(2);
+  expect(calls[1].headers().authorization).toBe("Bearer fake-secret");
+  expect(calls[1].postDataJSON()).toMatchObject({
+    model: "gpt-4.1-mini",
+    store: false,
+    max_completion_tokens: 768,
+  });
+  expect(
+    await page.evaluate(() => JSON.stringify([localStorage, sessionStorage])),
+  ).not.toContain("fake-secret");
+  await page.reload();
+  await page.locator(".gear").click();
+  await expect(page.getByLabel("AI provider")).toHaveValue("Ollama");
+});

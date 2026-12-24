@@ -52,7 +52,7 @@ class Desktop {
           responseHeaders: {
             ...details.responseHeaders,
             "Content-Security-Policy": [
-              "default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' http://127.0.0.1:11434; object-src 'none'; base-uri 'none'; frame-src 'none'",
+              "default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' http://127.0.0.1:11434 https://api.openai.com/v1/; object-src 'none'; base-uri 'none'; frame-src 'none'",
             ],
           },
         }),

@@ -938,3 +938,22 @@ dialog .tableScroll td {
 .revision section :is(del, ins) {
   display: block;
 }
+.cloudReview {
+  width: min(680px, 94vw);
+}
+.cloudReview pre {
+  max-height: 44vh;
+  overflow: auto;
+  padding: 12px;
+  background: var(--well);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  unicode-bidi: plaintext;
+}
+.cloudReview .primary {
+  float: right;
+}
+.settings .apiKey {
+  flex: 1;
+  min-width: 0;
+}

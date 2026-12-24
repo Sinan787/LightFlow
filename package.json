@@ -36,8 +36,8 @@
     "vite": "^8.4.5",
     "zod": "^4.6.7"
   },
-  "version": "0.1.0",
-  "description": "Offline Kanban boards, schedules and local AI planning",
+  "version": "0.2.0",
+  "description": "Offline Kanban boards, schedules and optional local or OpenAI planning",
   "productName": "LightFlow",
   "author": "Sinan787",
   "main": "desktop/main.cjs",

@@ -6,7 +6,7 @@ import { Assistant } from "./Assistant.tsx";
 import { ChatStore } from "./chats.ts";
 import { MessageSquare, Sparkles } from "lucide-react";
 import { Settings } from "./Settings.tsx";
-import { OllamaAdapter } from "./provider.ts";
+import { OllamaAdapter, OpenAIAdapter } from "./provider.ts";
 import { DateField } from "./DateField.tsx";
 import { tr, Locale, type Message } from "./language.ts";
 import { QuickView } from "./QuickView.tsx";
@@ -73,7 +73,7 @@ class App extends Component {
   chats = new ChatStore();
   settings = createRef<Settings>();
   expanded = false;
-  provider = new OllamaAdapter();
+  provider: OllamaAdapter | OpenAIAdapter = new OllamaAdapter();
   files = new StorageFile();
   name = "";
   board = new Board();
@@ -616,6 +616,10 @@ class App extends Component {
             </button>
           )}
           <Settings
+            chooseProvider={(provider) => {
+              this.provider = provider;
+              this.forceUpdate();
+            }}
             ref={this.settings}
             store={this.chats}
             provider={this.provider}

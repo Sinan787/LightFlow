@@ -119,18 +119,22 @@ export class Assistant extends Component<Props> {
       chat.messages.push(prompt, { role: "assistant", content: reply });
       if (chat.messages.length === 2) {
         chat.title = ChatTitle.fallback(chat.messages);
-        void this.summarize(chat);
+        if (!provider.cloud) void this.summarize(chat);
       }
       this.drafts.delete(chat.id);
       store.save(name);
     } catch (e) {
       if (request.signal.aborted) return;
       this.error =
-        e instanceof Error && e.message === "local-only"
-          ? "Local-only mode could not be verified."
-          : e instanceof Error && e.message === "missing-model"
-            ? "Select model"
-            : "Request failed. Check Ollama and try again.";
+        e instanceof Error && e.message === "declined"
+          ? undefined
+          : e instanceof Error && e.message === "local-only"
+            ? "Local-only mode could not be verified."
+            : e instanceof Error && e.message === "missing-model"
+              ? "Select model"
+              : provider.cloud
+                ? "Check your API key, model and quota."
+                : "Request failed. Check Ollama and try again.";
     }
     if (request.signal.aborted) return;
     this.request = undefined;
@@ -194,7 +198,10 @@ export class Assistant extends Component<Props> {
             <Trash2 />
           </button>
         </div>
-        <small>{model || tr("Choose a model in Settings.")}</small>
+        <small>
+          {this.props.provider.cloud && "OpenAI · Cloud · "}
+          {model || tr("Choose a model in Settings.")}
+        </small>
         <div role="log" ref={this.log}>
           {this.current.messages.map((line, i) => (
             <div

@@ -2,7 +2,7 @@
 
 Created by [Sinan787](https://github.com/Sinan787).
 
-LightFlow is a local-first Kanban app with Gantt timelines, a calendar and optional on-device AI through Ollama. Organize projects and tasks without an account. The interface supports English, German, French, Spanish and Turkish.
+LightFlow is a local-first Kanban app with Gantt timelines, a calendar and optional AI through local Ollama or OpenAI Cloud. Organize projects and tasks without an account. The interface supports English, German, French, Spanish and Turkish.
 
 ## Desktop
 
@@ -58,11 +58,19 @@ The calendar icon selects a browser-local display format. DD/MM/YYYY is the defa
 
 Open the gear on the board or home screen. Test connection reads only the installed model list from the loopback Ollama service. Choose a model to save its name in this browser. The [settings dialog](src/Settings.tsx) receives a [ModelProvider](src/provider.ts) through its props. Chat requires a selected model. No project data is included automatically. To start a local test process with cloud features disabled, run `OLLAMA_HOST=127.0.0.1:11434 OLLAMA_NO_CLOUD=1 ollama serve` if no other service is running.
 
-## Local chat
+## Optional OpenAI Cloud
 
-Select an installed model in Settings and open the speech bubble on a board. Enter sends and Shift+Enter adds a line. The plus button creates an independent conversation. The picker switches between chats. Confirm the trash action to remove a conversation and cancel its pending request. Switching boards or threads discards late results. Collapsing the sidebar allows a reply to finish.
+In Settings, choose **AI provider → OpenAI · Cloud**, enter your own API key, test the connection and select a model. The test authenticates directly with `https://api.openai.com/v1/models` and sends no board content. Small model aliases appear first. Availability, pricing and support for structured outputs vary by model.
 
-[Assistant](src/Assistant.tsx) sends plain text with a system instruction, interface language and up to two recent exchanges from that thread (6,000 bytes combined user and conversation text, 2,600 bytes per new message). The adapter checks the server's reported cloud-disabled state and model list first. A trusted local Ollama installation with a compatible status endpoint is required. Text chat does not modify projects.
+Use only a trusted personal installation. The key is accessible to the running client. Never embed a shared key in a deployment. LightFlow keeps the key in memory and clears it when you switch to Ollama or reload. Each reload starts with Ollama. Chat history has a separate local storage setting.
+
+Review each request before it leaves the device. Existing chats can include earlier local messages, so start a new chat for a clean context. The preview shows the entire JSON body, including instructions and any project data. Approval sends one Chat Completions request with `store: false`. API fees and [OpenAI data retention policies](https://developers.openai.com/api/docs/guides/your-data) apply. Cloud chat titles are generated locally. There are no automatic retries or provider fallbacks.
+
+## Chat
+
+Select a model in Settings and open the speech bubble on a board. Enter sends and Shift+Enter adds a line. The plus button creates an independent conversation. The picker switches between chats. Confirm the trash action to remove a conversation and cancel its pending request. Switching boards or threads discards late results. Collapsing the sidebar allows a reply to finish.
+
+[Assistant](src/Assistant.tsx) sends plain text with a system instruction, interface language and up to two recent exchanges from that thread (6,000 bytes combined user and conversation text, 2,600 bytes per new message). The Ollama adapter checks the server's reported cloud-disabled state and model list first. A trusted local Ollama installation with a compatible status endpoint is required. Text chat does not modify projects.
 
 [ChatStore](src/chats.ts) keeps completed exchanges per board in unencrypted localStorage by default. Use one editing tab. Turning off history clears persisted conversations across boards after confirmation. Opened chats remain in memory until reload. Re-enable storage and start a new chat for persistent conversations. Deletion removes LightFlow's local copy, not other tabs, system backups or server logs.
 
@@ -72,7 +80,7 @@ For an optional local integration run, set LIGHTFLOW_TEST_MODEL=qwen3.5:9b when 
 
 [Markdown](src/Markdown.tsx) loads on demand. It supports GitHub-style Markdown, code fences, tables and KaTeX math. Use dollar delimiters for inline math and double dollars for display math. Raw HTML and external images are disabled. HTTP links open only on click. The first exchange also triggers a short local title request. If interrupted, a short extract is used.
 
-Select **Add to board** on a reply. [BoardTransfer](src/BoardTransfer.tsx) shows the editable source and destination. The local model receives the edited text, date, language and instructions. The destination and existing board content stay in LightFlow. [ProjectGenerator](src/proposals.ts) validates a single proposal of 1–12 tasks. Matching titles start unchecked. Choose tasks and review the regular editor. Saving is explicit. Cancel leaves the board unchanged.
+Select **Add to board** on a reply. [BoardTransfer](src/BoardTransfer.tsx) shows the editable source and destination. The selected model receives the edited text, date, language and instructions. The destination and existing board content stay in LightFlow. [ProjectGenerator](src/proposals.ts) validates a single proposal of 1–12 tasks. Matching titles start unchecked. Choose tasks and review the regular editor. Saving is explicit. Cancel leaves the board unchanged.
 
 Wide tables scroll horizontally inside the message. Choose **Expand table** for a larger view and press Escape to return to the chat.
 

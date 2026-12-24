@@ -73,9 +73,11 @@ export class BoardTransfer extends Component<Props> {
     } catch (e) {
       if (request.signal.aborted) return;
       this.error =
-        e instanceof Error && e.message === "local-only"
-          ? "Local-only mode could not be verified."
-          : "No valid suggestion. Try a shorter plan.";
+        e instanceof Error && e.message === "declined"
+          ? undefined
+          : e instanceof Error && e.message === "local-only"
+            ? "Local-only mode could not be verified."
+            : "No valid suggestion. Try a shorter plan.";
     }
     this.request = undefined;
     this.forceUpdate();
@@ -144,7 +146,9 @@ export class BoardTransfer extends Component<Props> {
               {tr("Estimate due dates")}
             </label>
             <p>
-              {tr("Only this text and today’s date go to the local model.")}
+              {this.props.provider.cloud
+                ? "OpenAI · Cloud"
+                : tr("Only this text and today’s date go to the local model.")}
             </p>
           </>
         ) : (

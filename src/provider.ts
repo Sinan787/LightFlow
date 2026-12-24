@@ -2,6 +2,7 @@ import type { Line } from "./chats.ts";
 import { z } from "zod";
 
 export interface ModelProvider {
+  readonly cloud?: boolean;
   complete(
     model: string,
     system: string,
@@ -21,13 +22,22 @@ export interface ModelProvider {
   listModels(signal: AbortSignal): Promise<string[]>;
 }
 
-/** Discovery has no access to projects, chat messages or board storage. */
-export class OllamaAdapter implements ModelProvider {
-  readonly name = "Ollama";
-  readonly endpoint = "http://127.0.0.1:11434";
-  private async request(path: string, signal: AbortSignal, body?: object) {
+abstract class ChatAdapter implements ModelProvider {
+  abstract readonly name: string;
+  abstract readonly endpoint: string;
+  abstract listModels(signal: AbortSignal): Promise<string[]>;
+  abstract complete(
+    ...args: Parameters<ModelProvider["complete"]>
+  ): Promise<string>;
+  protected async request(
+    path: string,
+    signal: AbortSignal,
+    body?: object,
+    headers: Record<string, string> = {},
+  ) {
     const response = await fetch(this.endpoint + path, {
       signal,
+      headers,
       redirect: "error",
       credentials: "omit",
       referrerPolicy: "no-referrer",
@@ -35,12 +45,12 @@ export class OllamaAdapter implements ModelProvider {
       ...(body
         ? {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: { ...headers, "Content-Type": "application/json" },
             body: JSON.stringify(body),
           }
         : {}),
     });
-    if (!response.ok || !response.body) throw Error("Ollama unavailable");
+    if (!response.ok || !response.body) throw Error("Provider unavailable");
     const reader = response.body.getReader();
     const decoder = new TextDecoder();
     let bytes = 0,
@@ -73,6 +83,11 @@ export class OllamaAdapter implements ModelProvider {
       768,
     );
   }
+}
+/** Discovery has no access to projects, chat messages or board storage. */
+export class OllamaAdapter extends ChatAdapter {
+  readonly name = "Ollama";
+  readonly endpoint = "http://127.0.0.1:11434";
   async complete(
     model: string,
     system: string,
@@ -136,5 +151,117 @@ export class OllamaAdapter implements ModelProvider {
           !m.name.includes(":cloud-"),
       )
       .map((m) => m.name);
+  }
+}
+
+export class OpenAIAdapter extends ChatAdapter {
+  readonly name = "OpenAI";
+  readonly endpoint = "https://api.openai.com/v1";
+  readonly cloud = true;
+  #key = "";
+  #session = new AbortController();
+  private readonly approve: (
+    body: string,
+    signal: AbortSignal,
+  ) => Promise<boolean>;
+  constructor(approve: OpenAIAdapter["approve"]) {
+    super();
+    this.approve = approve;
+  }
+  setKey(value: string) {
+    this.#session.abort();
+    this.#session = new AbortController();
+    this.#key = value.trim();
+  }
+  get ready() {
+    return !!this.#key;
+  }
+  private headers() {
+    if (!this.ready) throw Error("missing-key");
+    return { Authorization: "Bearer " + this.#key };
+  }
+  async listModels(signal: AbortSignal) {
+    const result = await this.request(
+      "/models",
+      AbortSignal.any([signal, this.#session.signal]),
+      undefined,
+      this.headers(),
+    );
+    return z
+      .object({ data: z.array(z.object({ id: z.string() })) })
+      .parse(result)
+      .data.map((m) => m.id)
+      .filter(
+        (id) =>
+          /^(gpt-|o[134]($|-))/.test(id) &&
+          !/audio|realtime|image|transcribe|tts|instruct|codex|search|pro|computer-use|deep-research/.test(
+            id,
+          ),
+      )
+      .sort(
+        (a, b) =>
+          Number(!/-(mini|nano)$/.test(a)) - Number(!/-(mini|nano)$/.test(b)) ||
+          a.localeCompare(b),
+      );
+  }
+  async complete(
+    model: string,
+    system: string,
+    lines: Line[],
+    signal: AbortSignal,
+    tokens: number,
+    format?: object,
+  ) {
+    const active = AbortSignal.any([signal, this.#session.signal]);
+    active.throwIfAborted();
+    const body = {
+      model,
+      store: false,
+      max_completion_tokens: tokens,
+      ...(/^gpt-5(\.|-|$)|^o[134]/.test(model)
+        ? { reasoning_effort: "low" }
+        : {}),
+      messages: [
+        { role: "system", content: system },
+        ...lines.map(({ role, content }) => ({ role, content })),
+      ],
+      ...(format
+        ? {
+            response_format: {
+              type: "json_schema",
+              json_schema: {
+                name: "lightflow",
+                strict: true,
+                schema: JSON.parse(
+                  JSON.stringify(format, (key, value) =>
+                    key === "$schema" ? undefined : value,
+                  ),
+                ),
+              },
+            },
+          }
+        : {}),
+    };
+    if (!(await this.approve(JSON.stringify(body, null, 2), active)))
+      throw Error("declined");
+    active.throwIfAborted();
+    const result = await this.request(
+      "/chat/completions",
+      active,
+      body,
+      this.headers(),
+    );
+    return z
+      .object({
+        choices: z
+          .array(
+            z.object({
+              finish_reason: z.literal("stop"),
+              message: z.object({ content: z.string().trim().min(1) }),
+            }),
+          )
+          .min(1),
+      })
+      .parse(result).choices[0].message.content;
   }
 }
