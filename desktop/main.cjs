@@ -39,6 +39,7 @@ function serve(request) {
 class Desktop {
   window = null;
   start() {
+    require("./agents.cjs").install(require("electron"), () => this.window);
     protocol.handle("app", serve);
     const profile = session.defaultSession;
     profile.setPermissionRequestHandler((_contents, _permission, answer) =>
@@ -92,6 +93,7 @@ class Desktop {
       autoHideMenuBar: true,
       icon: path.join(__dirname, "icon.png"),
       webPreferences: {
+        preload: path.join(__dirname, "preload.cjs"),
         sandbox: true,
         contextIsolation: true,
         nodeIntegration: false,

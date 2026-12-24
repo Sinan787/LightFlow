@@ -939,7 +939,52 @@ dialog .tableScroll td {
   display: block;
 }
 .cloudReview {
-  width: min(680px, 94vw);
+  width: min(36rem, 94vw);
+  max-height: 90dvh;
+  padding: clamp(14px, 4vw, 24px);
+  box-shadow: 0 18px 64px #0004;
+}
+.cloudReview[open] {
+  display: flex;
+  flex-direction: column;
+}
+.cloudReview h2 {
+  margin: 0 0 8px;
+  font-size: 1.25rem;
+}
+.cloudReview code {
+  color: var(--sub);
+  overflow-wrap: anywhere;
+}
+.cloudReview p {
+  margin: 14px 0;
+  line-height: 1.45;
+}
+.reviewContent {
+  overflow: auto;
+  min-height: 4rem;
+  line-height: 1.5;
+}
+.reviewMessage {
+  white-space: pre-wrap;
+  unicode-bidi: plaintext;
+  padding: 12px;
+  background: var(--well);
+  border-radius: 8px;
+  margin: 6px 0 14px;
+}
+.cloudReview summary {
+  cursor: pointer;
+  color: var(--sub);
+}
+.cloudReview footer {
+  flex-wrap: wrap;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.cloudReview::backdrop {
+  background: #08160f88;
+  backdrop-filter: blur(3px);
 }
 .cloudReview pre {
   max-height: 44vh;
@@ -950,10 +995,22 @@ dialog .tableScroll td {
   overflow-wrap: anywhere;
   unicode-bidi: plaintext;
 }
-.cloudReview .primary {
-  float: right;
-}
 .settings .apiKey {
   flex: 1;
   min-width: 0;
+}
+.providerRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.providerRow select {
+  min-width: 0;
+  flex: 1;
+  margin: 0;
+}
+.providerRow button {
+  background: var(--well);
+  color: var(--ink);
 }

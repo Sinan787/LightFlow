@@ -147,7 +147,7 @@ export class BoardTransfer extends Component<Props> {
             </label>
             <p>
               {this.props.provider.cloud
-                ? "OpenAI · Cloud"
+                ? this.props.provider.name + " · Cloud"
                 : tr("Only this text and today’s date go to the local model.")}
             </p>
           </>

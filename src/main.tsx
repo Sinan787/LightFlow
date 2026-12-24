@@ -711,6 +711,9 @@ class App extends Component {
           </main>
           {this.name && (
             <Assistant
+              configure={(id, open) =>
+                this.settings.current?.configure(id, open)
+              }
               key={this.name}
               projects={this.board.projects}
               review={(proposal, target) => {
@@ -751,6 +754,7 @@ class App extends Component {
         {this.editor()}
         {this.revising && this.draft && (
           <RevisionDialog
+            configure={(id) => this.settings.current?.configure(id)}
             project={this.draft}
             provider={this.provider}
             model={this.settings.current?.model ?? ""}

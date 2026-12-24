@@ -1,3 +1,5 @@
+import { ProviderSelect } from "./ProviderSelect.tsx";
+import { agentPrompt, agentResult } from "./agent.ts";
 import { ProjectPlanner, planningIntent, week } from "./planning.ts";
 import { Component, createRef } from "react";
 import { Sparkles, X } from "lucide-react";
@@ -10,6 +12,7 @@ interface Props {
   project: Project;
   provider: ModelProvider;
   model: string;
+  configure: (id: string, open?: boolean) => void;
   done: () => void;
 }
 const labels = {
@@ -32,6 +35,10 @@ export class RevisionDialog extends Component<Props> {
   request?: AbortController;
   result?: Revision;
   error?: Message;
+  agent: "codex" | "claude" | "" = "";
+  scope = -1;
+  files = false;
+  summary = "";
   planning = false;
   manual = false;
   policy = "";
@@ -39,7 +46,7 @@ export class RevisionDialog extends Component<Props> {
   get blocked() {
     return (
       !!this.request ||
-      (this.planning ? !this.policy : !this.instruction.trim())
+      (!this.agent && this.planning ? !this.policy : !this.instruction.trim())
     );
   }
   componentDidMount() {
@@ -57,7 +64,31 @@ export class RevisionDialog extends Component<Props> {
     this.forceUpdate();
     const { provider, model, project } = this.props;
     try {
-      if (this.planning) {
+      if (this.agent) {
+        const bridge = window.lightflowAgent!;
+        const prompt = agentPrompt(
+          project,
+          this.scope,
+          this.instruction,
+          this.files,
+        );
+        if (prompt.length > 24000) throw Error("context");
+        request.signal.addEventListener("abort", () => bridge.cancel(), {
+          once: true,
+        });
+        const result = await bridge.run(this.agent, prompt, this.files);
+        if (request.signal.aborted) return;
+        if (result.error === "missing")
+          this.error = "CLI not found. Install it and sign in first.";
+        else if (result.error === "failed" || (!result.error && !result.text))
+          this.error = "Agent failed. Check CLI login and folder permissions.";
+        else if (result.text) {
+          const response = agentResult(project, this.scope, result.text);
+          this.summary = response.summary;
+          this.result = response.revision ?? new Revision();
+          if (response.invalid) this.error = "Invalid changes were discarded.";
+        }
+      } else if (this.planning) {
         const plan = await new ProjectPlanner(project).suggest(
           provider,
           model,
@@ -122,7 +153,82 @@ export class RevisionDialog extends Component<Props> {
           </button>
         </header>
         <h3>{project.title}</h3>
-        {!model ? (
+        {!r && !this.plan && (
+          <label>
+            {tr("AI provider")}
+            <ProviderSelect
+              value={this.agent || this.props.provider.name}
+              disabled={!!this.request}
+              select={(id) => {
+                this.agent = id === "codex" || id === "claude" ? id : "";
+                if (!this.agent) this.props.configure(id);
+                this.files = false;
+                this.error = undefined;
+                this.forceUpdate();
+              }}
+            />
+          </label>
+        )}
+        {this.agent && !r ? (
+          <>
+            <label>
+              {tr("Task")}
+              <select
+                disabled={!!this.request}
+                value={this.scope}
+                onChange={(e) => {
+                  this.scope = Number(e.target.value);
+                  this.forceUpdate();
+                }}
+              >
+                <option value={-1}>
+                  {tr("Project")} · {project.title}
+                </option>
+                {project.tasks.map((t, i) => (
+                  <option key={i} value={i}>
+                    {i + 1} · {t.title}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              {tr("Instruction")}
+              <textarea
+                rows={4}
+                maxLength={6000}
+                disabled={!!this.request}
+                value={this.instruction}
+                onChange={(e) => {
+                  this.instruction = e.target.value;
+                  this.forceUpdate();
+                }}
+              />
+            </label>
+            <label className="choice">
+              <input
+                type="checkbox"
+                checked={this.files}
+                disabled={!!this.request}
+                onChange={(e) => {
+                  this.files = e.target.checked;
+                  this.forceUpdate();
+                }}
+              />
+              {tr("Allow direct edits in a folder I choose")}
+            </label>
+            <p>
+              {tr(
+                "The CLI may send data to its provider. Charges may apply. Board changes require review.",
+              )}
+            </p>
+            <details>
+              <summary>{tr("Preview context")}</summary>
+              <pre>
+                {agentPrompt(project, this.scope, this.instruction, this.files)}
+              </pre>
+            </details>
+          </>
+        ) : !model && !this.agent ? (
           <p>{tr("Choose a model in Settings.")}</p>
         ) : this.plan ? (
           <>
@@ -229,7 +335,10 @@ export class RevisionDialog extends Component<Props> {
           </>
         ) : (
           <>
-            <p>{tr("Select changes to apply to the draft.")}</p>
+            {this.summary && <pre tabIndex={0}>{this.summary}</pre>}
+            {(r.changes.length > 0 || r.additions.length > 0) && (
+              <p>{tr("Select changes to apply to the draft.")}</p>
+            )}
             {r.changes.map((c, i) => (
               <label className="choice" key={i}>
                 <input
@@ -275,12 +384,14 @@ export class RevisionDialog extends Component<Props> {
         {this.error && <p role="alert">{tr(this.error)}</p>}
         <footer>
           <button onClick={done}>{tr("Cancel")}</button>
-          {model &&
+          {(model || this.agent) &&
             (r || this.plan ? (
               <>
                 <button
                   onClick={() => {
                     this.result = undefined;
+                    this.summary = "";
+                    this.error = undefined;
                     this.plan = undefined;
                     this.policy = "";
                     this.forceUpdate();
@@ -311,7 +422,13 @@ export class RevisionDialog extends Component<Props> {
                 disabled={this.blocked}
                 onClick={() => this.generate()}
               >
-                {tr(this.request ? "Thinking…" : "Generate proposal")}
+                {tr(
+                  this.request
+                    ? "Thinking…"
+                    : this.agent
+                      ? "Run agent"
+                      : "Generate proposal",
+                )}
               </button>
             ))}
         </footer>

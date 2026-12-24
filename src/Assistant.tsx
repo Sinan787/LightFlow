@@ -1,3 +1,5 @@
+import { ProviderSelect } from "./ProviderSelect.tsx";
+import { AgentChat } from "./agent.ts";
 import { lazy, Suspense } from "react";
 import { ListPlus } from "lucide-react";
 import { BoardTransfer, type BoardDestination } from "./BoardTransfer.tsx";
@@ -15,10 +17,12 @@ interface Props extends BoardDestination {
   name: string;
   provider: ModelProvider;
   model: string;
+  configure: (id: string, open?: boolean) => void;
   close: () => void;
   hidden: boolean;
 }
 export class Assistant extends Component<Props> {
+  agent?: AgentChat;
   transfer = createRef<BoardTransfer>();
   titleRequest?: AbortController;
   async summarize(chat: Thread) {
@@ -63,7 +67,11 @@ export class Assistant extends Component<Props> {
     this.cancel();
   }
   componentDidUpdate(previous: Props) {
-    if (previous.model !== this.props.model) {
+    if (previous.provider !== this.props.provider) this.agent = undefined;
+    if (
+      previous.model !== this.props.model ||
+      previous.provider !== this.props.provider
+    ) {
       this.cancel();
       this.forceUpdate();
     }
@@ -80,7 +88,9 @@ export class Assistant extends Component<Props> {
     this.forceUpdate(this.scroll);
   }
   async send() {
-    const { model, provider, store, name } = this.props;
+    const { store, name } = this.props;
+    const provider = this.agent ?? this.props.provider;
+    const model = this.agent?.name ?? this.props.model;
     const content = this.draft.trim();
     if (!content || !model || this.request) return;
     this.titleRequest?.abort();
@@ -132,16 +142,21 @@ export class Assistant extends Component<Props> {
             ? "Local-only mode could not be verified."
             : e instanceof Error && e.message === "missing-model"
               ? "Select model"
-              : provider.cloud
-                ? "Check your API key, model and quota."
-                : "Request failed. Check Ollama and try again.";
+              : provider instanceof AgentChat
+                ? e instanceof Error && e.message === "missing"
+                  ? "CLI not found. Install it and sign in first."
+                  : "Agent failed. Check CLI login and folder permissions."
+                : provider.cloud
+                  ? "Check your API key, model and quota."
+                  : "Request failed. Check Ollama and try again.";
     }
     if (request.signal.aborted) return;
     this.request = undefined;
     this.forceUpdate(this.scroll);
   }
   render() {
-    const { model, store } = this.props;
+    const { store } = this.props;
+    const model = this.agent?.name ?? this.props.model;
     return (
       <section
         className="assistant"
@@ -150,7 +165,7 @@ export class Assistant extends Component<Props> {
       >
         <BoardTransfer
           ref={this.transfer}
-          provider={this.props.provider}
+          provider={this.agent ?? this.props.provider}
           model={model}
           projects={this.props.projects}
           review={this.props.review}
@@ -199,8 +214,38 @@ export class Assistant extends Component<Props> {
           </button>
         </div>
         <small>
-          {this.props.provider.cloud && "OpenAI · Cloud · "}
-          {model || tr("Choose a model in Settings.")}
+          <div className="providerRow">
+            <ProviderSelect
+              value={this.agent?.id ?? this.props.provider.name}
+              disabled={!!this.request}
+              select={(id) => {
+                this.cancel();
+                this.agent =
+                  id === "codex" || id === "claude"
+                    ? new AgentChat(id)
+                    : undefined;
+                if (!this.agent) this.props.configure(id);
+                this.forceUpdate();
+              }}
+            />
+            {!this.agent && (
+              <button
+                disabled={!!this.request}
+                onClick={() =>
+                  this.props.configure(this.props.provider.name, true)
+                }
+              >
+                {tr("Settings")}
+              </button>
+            )}
+          </div>
+          {this.agent ? (
+            tr(
+              "The CLI may send data to its provider. Charges may apply. Board changes require review.",
+            )
+          ) : (
+            <> {model || tr("Choose a model in Settings.")}</>
+          )}
         </small>
         <div role="log" ref={this.log}>
           {this.current.messages.map((line, i) => (

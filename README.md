@@ -58,6 +58,16 @@ The calendar icon selects a browser-local display format. DD/MM/YYYY is the defa
 
 Open the gear on the board or home screen. Test connection reads only the installed model list from the loopback Ollama service. Choose a model to save its name in this browser. The [settings dialog](src/Settings.tsx) receives a [ModelProvider](src/provider.ts) through its props. Chat requires a selected model. No project data is included automatically. To start a local test process with cloud features disabled, run `OLLAMA_HOST=127.0.0.1:11434 OLLAMA_NO_CLOUD=1 ollama serve` if no other service is running.
 
+## Desktop agents
+
+Install and sign in to [Codex](https://developers.openai.com/codex/cli/) or [Claude Code](https://code.claude.com/docs/en/setup) using the CLI’s own login. LightFlow checks standard executable locations including `~/.local/bin` and the desktop process PATH, then checks bundled executables in the VS Code extensions for Codex and Claude Code. Use a current native CLI. The web version has no process bridge.
+
+- In **Assistant**, select Codex or Claude Code to ask questions, continue a thread or turn a reply into a draft with **Add to board**. Check the preview for messages from earlier exchanges.
+- In a project’s **Edit with AI** dialog, select an agent, choose the project or one task, enter the instruction and review the context. Run the agent, review the summary and proposed changes, then apply selected items to the draft and save. Invalid proposals are discarded. Agents cannot save a board themselves.
+- For coding tasks only, enable folder edits, select a trusted working copy and confirm the executable and directory. Codex uses workspace-write and can run commands. Claude Code uses file tools with automatic edit approval. File changes happen immediately, independently of board approval. Cancellation, failures and closing the draft do not roll back files. Use version control, review the diff and keep secrets out of the workspace.
+
+Without folder access, jobs start in a temporary directory with Codex in read-only mode and shell tools disabled or Claude Code without built-in tools. CLI permissions and provider policies apply. These are external processes and may transmit data or incur charges. Use only trusted installations and prompts. LightFlow runs one job at a time with a ten-minute process limit. Shorter timeouts apply to chat and board transfer. No background agent or unattended board access is enabled.
+
 ## Optional OpenAI Cloud
 
 In Settings, choose **AI provider → OpenAI · Cloud**, enter your own API key, test the connection and select a model. The test authenticates directly with `https://api.openai.com/v1/models` and sends no board content. Small model aliases appear first. Availability, pricing and support for structured outputs vary by model.

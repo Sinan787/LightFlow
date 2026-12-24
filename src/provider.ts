@@ -22,7 +22,7 @@ export interface ModelProvider {
   listModels(signal: AbortSignal): Promise<string[]>;
 }
 
-abstract class ChatAdapter implements ModelProvider {
+export abstract class ChatAdapter implements ModelProvider {
   abstract readonly name: string;
   abstract readonly endpoint: string;
   abstract listModels(signal: AbortSignal): Promise<string[]>;
@@ -163,6 +163,7 @@ export class OpenAIAdapter extends ChatAdapter {
   private readonly approve: (
     body: string,
     signal: AbortSignal,
+    lines: Line[],
   ) => Promise<boolean>;
   constructor(approve: OpenAIAdapter["approve"]) {
     super();
@@ -242,7 +243,7 @@ export class OpenAIAdapter extends ChatAdapter {
           }
         : {}),
     };
-    if (!(await this.approve(JSON.stringify(body, null, 2), active)))
+    if (!(await this.approve(JSON.stringify(body, null, 2), active, lines)))
       throw Error("declined");
     active.throwIfAborted();
     const result = await this.request(

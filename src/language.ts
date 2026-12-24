@@ -1,4 +1,53 @@
 const messages = {
+  "Full request": {
+    de: "Vollständige Anfrage",
+    fr: "Requête complète",
+    es: "Solicitud completa",
+    tr: "Tam istek",
+  },
+  Instruction: {
+    de: "Auftrag",
+    fr: "Instruction",
+    es: "Instrucción",
+    tr: "Talimat",
+  },
+  "Run agent": {
+    de: "Agent starten",
+    fr: "Lancer l’agent",
+    es: "Ejecutar agente",
+    tr: "Aracıyı çalıştır",
+  },
+  "Allow direct edits in a folder I choose": {
+    de: "Direkte Änderungen in einem von mir gewählten Ordner erlauben",
+    fr: "Autoriser les modifications directes dans un dossier choisi",
+    es: "Permitir cambios directos en una carpeta elegida",
+    tr: "Seçtiğim klasörde doğrudan düzenlemeye izin ver",
+  },
+  "The CLI may send data to its provider. Charges may apply. Board changes require review.":
+    {
+      de: "Das CLI kann Daten an den Anbieter senden. Kosten sind möglich. Board-Änderungen prüfst du vor der Übernahme.",
+      fr: "Le CLI peut envoyer des données au fournisseur. Frais possibles. Vérifiez les modifications du tableau.",
+      es: "La CLI puede enviar datos al proveedor. Puede haber cargos. Revisa los cambios del tablero.",
+      tr: "CLI sağlayıcıya veri gönderebilir. Ücret alınabilir. Pano değişikliklerini incele.",
+    },
+  "CLI not found. Install it and sign in first.": {
+    de: "CLI nicht gefunden. Bitte installieren und anmelden.",
+    fr: "CLI introuvable. Installez-le et connectez-vous.",
+    es: "CLI no encontrada. Instálala e inicia sesión.",
+    tr: "CLI bulunamadı. Kur ve giriş yap.",
+  },
+  "Agent failed. Check CLI login and folder permissions.": {
+    de: "Auftrag fehlgeschlagen. Prüfe CLI-Anmeldung und Ordnerrechte.",
+    fr: "Échec de l’agent. Vérifiez la connexion et les droits du dossier.",
+    es: "Error del agente. Revisa la sesión y los permisos.",
+    tr: "İşlem başarısız. Oturumu ve izinleri kontrol et.",
+  },
+  "Invalid changes were discarded.": {
+    de: "Ungültige Änderungen wurden verworfen.",
+    fr: "Modifications invalides ignorées.",
+    es: "Se descartaron cambios no válidos.",
+    tr: "Geçersiz değişiklikler atıldı.",
+  },
   "AI provider": {
     de: "KI-Anbieter",
     fr: "Fournisseur IA",

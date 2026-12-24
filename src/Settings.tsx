@@ -40,6 +40,22 @@ export class Settings extends Component<Props> {
     this.status = undefined;
     this.models = [];
   }
+  aiSection = createRef<HTMLElement>();
+  configure(id: string, alwaysOpen = false) {
+    if (id !== this.props.provider.name) this.switchProvider(id === "OpenAI");
+    if (alwaysOpen || !this.model) {
+      this.dialog.current!.showModal();
+      requestAnimationFrame(() => {
+        const section = this.aiSection.current;
+        if (!section || !this.dialog.current?.open) return;
+        section.scrollIntoView({ block: "start" });
+        (
+          section.querySelector<HTMLElement>(".apiKey") ??
+          section.querySelector("button")
+        )?.focus({ preventScroll: true });
+      });
+    }
+  }
   switchProvider(cloud: boolean) {
     this.cancel();
     if (this.props.provider instanceof OpenAIAdapter)
@@ -256,7 +272,7 @@ export class Settings extends Component<Props> {
               </select>
             </label>
           </section>
-          <section>
+          <section ref={this.aiSection}>
             <header>
               <label>
                 {tr("AI provider")}
@@ -268,7 +284,7 @@ export class Settings extends Component<Props> {
                   }
                 >
                   <option>Ollama</option>
-                  <option value="OpenAI">OpenAI · Cloud</option>
+                  <option value="OpenAI">OpenAI API · Cloud</option>
                 </select>
               </label>
             </header>

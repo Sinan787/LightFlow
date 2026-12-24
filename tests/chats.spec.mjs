@@ -593,8 +593,11 @@ test("OpenAI requires per-request approval and keeps credentials in memory", asy
     });
   });
   await open(page);
-  await page.locator(".gear").click();
-  await page.getByLabel("AI provider").selectOption("OpenAI");
+  await page
+    .locator(".assistant")
+    .getByLabel("AI provider")
+    .selectOption("OpenAI");
+  await expect(page.locator(".settings .apiKey")).toBeFocused();
   await page.getByLabel("API key").fill("fake-secret");
   expect(calls).toHaveLength(0);
   await page.getByText("Test connection").click();
@@ -624,5 +627,74 @@ test("OpenAI requires per-request approval and keeps credentials in memory", asy
   ).not.toContain("fake-secret");
   await page.reload();
   await page.locator(".gear").click();
-  await expect(page.getByLabel("AI provider")).toHaveValue("Ollama");
+  await expect(page.locator(".settings").getByLabel("AI provider")).toHaveValue(
+    "Ollama",
+  );
+});
+
+test("desktop agents review task updates and chat without a workspace", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    window.calls = [];
+    window.lightflowAgent = {
+      cancel() {},
+      async run(agent, prompt, files) {
+        window.calls.push({ agent, prompt, files });
+        return {
+          text:
+            agent === "codex"
+              ? "Chat reply"
+              : JSON.stringify({
+                  summary: "Checked",
+                  changes: [
+                    {
+                      target: "task-1",
+                      field: "title",
+                      value: "Reviewed task",
+                    },
+                  ],
+                  newTasks: [],
+                }),
+        };
+      },
+    };
+  });
+  await open(page);
+  await page
+    .locator(".assistant")
+    .getByLabel("AI provider")
+    .selectOption("codex");
+  await page.emulateMedia({ colorScheme: "dark" });
+  await send(page, "hello");
+  const modal = page.locator(".cloudReview");
+  await expect(modal.locator(".reviewMessage")).toHaveText("hello");
+  await expect(modal.locator("pre")).toBeHidden();
+  expect(
+    await modal.evaluate((el) => getComputedStyle(el).backgroundColor),
+  ).not.toBe("rgba(0, 0, 0, 0)");
+  await modal.locator("summary").click();
+  await expect(modal.locator("pre")).toContainText("Use only this text");
+  await page.getByText("Run agent", { exact: true }).click();
+  await expect(page.getByRole("log")).toContainText("Chat reply");
+  await page.getByLabel("Actions for Reading list").click();
+  await page.getByRole("button", { name: "Edit with AI", exact: true }).click();
+  const dialog = page.locator(".revision");
+  await dialog.getByLabel("AI provider").selectOption("claude");
+  await dialog
+    .getByRole("combobox", { name: "Task", exact: true })
+    .selectOption("0");
+  await dialog.getByLabel("Instruction").fill("check");
+  await dialog.getByText("Run agent").click();
+  await expect(dialog.locator("pre")).toContainText("Checked");
+  const calls = await page.evaluate(() => window.calls);
+  expect(calls.map((c) => [c.agent, c.files])).toEqual([
+    ["codex", false],
+    ["claude", false],
+  ]);
+  expect(calls[1].prompt).not.toContain("Reading list");
+  await dialog.getByText("Apply", { exact: true }).click();
+  await expect(page.getByLabel("Task title").first()).toHaveValue(
+    "Reviewed task",
+  );
 });

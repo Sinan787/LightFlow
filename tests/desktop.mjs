@@ -18,6 +18,17 @@ async function launch() {
     await page.locator(".home").waitFor();
     assert.equal(page.url(), "app://lightflow/index.html");
     assert.equal(await page.evaluate(() => typeof window.require), "undefined");
+    assert.equal(
+      await page.evaluate(() => typeof window.lightflowAgent?.run),
+      "function",
+    );
+    assert.equal(
+      await page.evaluate(
+        async () =>
+          (await window.lightflowAgent.run("unknown", "test", false)).error,
+      ),
+      "missing",
+    );
     return { app, page };
   } catch (e) {
     await app.close();
