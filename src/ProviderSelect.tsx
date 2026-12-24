@@ -17,6 +17,7 @@ export function ProviderSelect({
     >
       <option value="Ollama">Ollama</option>
       <option value="OpenAI">OpenAI API · Cloud</option>
+      <option value="Compatible">{tr("OpenAI-compatible API")}</option>
       {window.lightflowAgent && (
         <>
           <option value="codex">Codex</option>

@@ -1,4 +1,37 @@
 const messages = {
+  "OpenAI-compatible API": {
+    de: "OpenAI-kompatible API",
+    fr: "API compatible OpenAI",
+    es: "API compatible con OpenAI",
+    tr: "OpenAI uyumlu API",
+  },
+  "Base URL": {
+    de: "Basis-URL",
+    fr: "URL de base",
+    es: "URL base",
+    tr: "Temel URL",
+  },
+  "Model ID": {
+    de: "Modell-ID",
+    fr: "ID du modèle",
+    es: "ID del modelo",
+    tr: "Model kimliği",
+  },
+  "Check the server and content. The provider may retain data and charge fees.":
+    {
+      de: "Prüfe Server und Inhalt. Der Anbieter kann Daten speichern und Gebühren erheben.",
+      fr: "Vérifiez le serveur et le contenu. Le fournisseur peut conserver les données et facturer la requête.",
+      es: "Revisa el servidor y el contenido. El proveedor puede guardar datos y cobrar.",
+      tr: "Sunucuyu ve içeriği kontrol et. Sağlayıcı verileri saklayabilir ve ücret alabilir.",
+    },
+  "Use HTTPS or local HTTP. The key is optional and cleared when the URL changes. Testing sends it to the displayed server.":
+    {
+      de: "HTTPS oder lokales HTTP verwenden. Der optionale Schlüssel wird beim URL-Wechsel gelöscht. Der Test sendet ihn an den angezeigten Server.",
+      fr: "HTTPS ou HTTP local. La clé facultative est effacée si l’URL change. Le test l’envoie au serveur affiché.",
+      es: "HTTPS o HTTP local. La clave opcional se borra al cambiar la URL. La prueba la envía al servidor indicado.",
+      tr: "HTTPS veya yerel HTTP kullan. İsteğe bağlı anahtar URL değişince silinir. Test anahtarı gösterilen sunucuya gönderir.",
+    },
+
   "Full request": {
     de: "Vollständige Anfrage",
     fr: "Requête complète",

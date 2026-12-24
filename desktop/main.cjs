@@ -39,6 +39,7 @@ function serve(request) {
 class Desktop {
   window = null;
   start() {
+    require("./compatible.cjs")(() => this.window);
     require("./agents.cjs").install(require("electron"), () => this.window);
     protocol.handle("app", serve);
     const profile = session.defaultSession;

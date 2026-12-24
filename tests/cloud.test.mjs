@@ -47,3 +47,33 @@ test("clearing a key invalidates pending approval", async (t) => {
   );
   assert.equal(fetch.mock.callCount(), 0);
 });
+
+test("compatible API keeps custom IDs, allows keyless loopback and clears keys on endpoint changes", async (t) => {
+  const p = new OpenAIAdapter(async () => true, true);
+  const signal = new AbortController().signal;
+  for (const invalid of [
+    "http://example.org/v1",
+    "file:///tmp",
+    "https://user:secret@example.com",
+    "https://example.com/v1?key=x",
+    "https://example.com/#test",
+  ]) {
+    p.setEndpoint(invalid);
+    assert.equal(p.ready, false);
+  }
+  const calls = [];
+  t.mock.method(globalThis, "fetch", async (url, init) => {
+    calls.push({ url, init });
+    return Response.json({ data: [{ id: "org/model" }] });
+  });
+  p.setEndpoint("https://example.org/proxy/v1/");
+  p.setKey("secret");
+  assert.deepEqual(await p.listModels(signal), ["org/model"]);
+  p.setEndpoint("http://localhost:1234/v1/chat/completions");
+  await p.listModels(signal);
+  assert.equal(calls[0].url, "https://example.org/proxy/v1/models");
+  assert.equal(calls[0].init.headers.Authorization, "Bearer secret");
+  assert.equal(calls[1].url, "http://localhost:1234/v1/models");
+  assert.equal(calls[1].init.headers.Authorization, undefined);
+  assert.equal(calls[1].init.redirect, "error");
+});

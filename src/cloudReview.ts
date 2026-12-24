@@ -6,6 +6,7 @@ export function reviewCloud(
   signal: AbortSignal,
   lines: Line[],
   agent?: string,
+  destination?: string,
 ) {
   return new Promise<boolean>((resolve) => {
     const root = document.querySelector(".app");
@@ -16,15 +17,20 @@ export function reviewCloud(
     const title = document.createElement("h2");
     title.textContent = tr("Review cloud request");
     const note = document.createElement("p");
-    note.textContent = agent
+    note.textContent = destination
       ? tr(
-          "The CLI may send data to its provider. Charges may apply. Board changes require review.",
+          "Check the server and content. The provider may retain data and charge fees.",
         )
-      : tr(
-          "OpenAI may retain data. API charges apply. Check the content before sending.",
-        );
+      : agent
+        ? tr(
+            "The CLI may send data to its provider. Charges may apply. Board changes require review.",
+          )
+        : tr(
+            "OpenAI may retain data. API charges apply. Check the content before sending.",
+          );
     const target = document.createElement("code");
-    target.textContent = agent ?? "https://api.openai.com/v1/chat/completions";
+    target.textContent =
+      agent ?? destination ?? "https://api.openai.com/v1/chat/completions";
     const content = document.createElement("div");
     content.className = "reviewContent";
     content.tabIndex = 0;
@@ -49,7 +55,11 @@ export function reviewCloud(
     cancel.autofocus = true;
     const send = document.createElement("button");
     send.className = "primary";
-    send.textContent = agent ? tr("Run agent") : tr("Send to OpenAI");
+    send.textContent = destination
+      ? tr("Send")
+      : agent
+        ? tr("Run agent")
+        : tr("Send to OpenAI");
     const stop = () => dialog.close();
     cancel.onclick = stop;
     send.onclick = () => dialog.close("send");

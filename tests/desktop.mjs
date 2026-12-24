@@ -1,3 +1,4 @@
+import { createServer } from "node:http";
 import { _electron as electron } from "playwright";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -45,8 +46,83 @@ try {
     await page.getByLabel("Project title").fill("Native project");
     await page.getByText("Create project").click();
     await page.getByText("Native project", { exact: true }).waitFor();
+    const calls = [];
+    const server = createServer(async (req, res) => {
+      let body = "";
+      for await (const part of req) body += part;
+      calls.push({
+        url: req.url,
+        auth: req.headers.authorization,
+        body: body && JSON.parse(body),
+      });
+      res.setHeader("Content-Type", "application/json");
+      res.end(
+        JSON.stringify(
+          req.method === "GET"
+            ? { data: [{ id: "org/model" }] }
+            : {
+                choices: [
+                  {
+                    message: { content: "Local response" },
+                    finish_reason: "stop",
+                  },
+                ],
+              },
+        ),
+      );
+    });
+    await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+    try {
+      const base = "http://127.0.0.1:" + server.address().port + "/v1";
+      await page
+        .getByRole("button", { name: "Assistant", exact: true })
+        .click();
+      await page
+        .locator(".assistant")
+        .getByLabel("AI provider")
+        .selectOption("Compatible");
+      await page.getByLabel("Base URL").fill(base);
+      await page.getByLabel("API key").fill("fake-key");
+      await page.getByText("Test connection").click();
+      await page.getByText("Connected", { exact: true }).waitFor();
+      assert.equal(
+        await page.locator("#apiModels option").first().getAttribute("value"),
+        "org/model",
+      );
+      await page.getByLabel("Base URL").fill(base + "/");
+      assert.equal(await page.getByLabel("API key").inputValue(), "");
+      await page.getByLabel("Model ID").fill("org/model");
+      await page.keyboard.press("Escape");
+      await page.locator(".assistant textarea").fill("test");
+      await page.locator(".assistant textarea").press("Enter");
+      await page
+        .locator(".cloudReview")
+        .getByText(base + "/chat/completions", { exact: true })
+        .waitFor();
+      assert.equal(calls.length, 1);
+      await page.locator(".cloudReview .primary").click();
+      await page.getByRole("log").getByText("Local response").waitFor();
+      assert.equal(calls.length, 2);
+      assert.equal(calls[0].auth, "Bearer fake-key");
+      assert.equal(calls[1].auth, undefined);
+      assert.equal(calls[1].url, "/v1/chat/completions");
+      assert.deepEqual(Object.keys(calls[1].body).sort(), [
+        "max_tokens",
+        "messages",
+        "model",
+      ]);
+      assert.equal(calls[1].body.model, "org/model");
+      console.log("Compatible API passed local HTTP test");
+    } finally {
+      server.closeAllConnections();
+      server.close();
+    }
     if (process.env.LIGHTFLOW_TEST_MODEL) {
       await page.locator(".gear").click();
+      await page
+        .locator(".settings")
+        .getByLabel("AI provider")
+        .selectOption("Ollama");
       await page.getByText("Test connection").click();
       await page.getByText("Connected", { exact: true }).waitFor();
     }

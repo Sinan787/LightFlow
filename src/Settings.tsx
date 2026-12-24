@@ -42,7 +42,7 @@ export class Settings extends Component<Props> {
   }
   aiSection = createRef<HTMLElement>();
   configure(id: string, alwaysOpen = false) {
-    if (id !== this.props.provider.name) this.switchProvider(id === "OpenAI");
+    if (id !== this.props.provider.name) this.switchProvider(id);
     if (alwaysOpen || !this.model) {
       this.dialog.current!.showModal();
       requestAnimationFrame(() => {
@@ -50,13 +50,14 @@ export class Settings extends Component<Props> {
         if (!section || !this.dialog.current?.open) return;
         section.scrollIntoView({ block: "start" });
         (
-          section.querySelector<HTMLElement>(".apiKey") ??
+          section.querySelector<HTMLElement>(".baseURL,.apiKey") ??
           section.querySelector("button")
         )?.focus({ preventScroll: true });
       });
     }
   }
-  switchProvider(cloud: boolean) {
+  switchProvider(id: string) {
+    const cloud = id !== "Ollama";
     this.cancel();
     if (this.props.provider instanceof OpenAIAdapter)
       this.props.provider.setKey("");
@@ -67,7 +68,9 @@ export class Settings extends Component<Props> {
       } catch {}
     }
     this.props.chooseProvider(
-      cloud ? new OpenAIAdapter(reviewCloud) : new OllamaAdapter(),
+      cloud
+        ? new OpenAIAdapter(reviewCloud, id === "Compatible")
+        : new OllamaAdapter(),
     );
   }
   componentWillUnmount() {
@@ -103,6 +106,7 @@ export class Settings extends Component<Props> {
   render() {
     const { provider, theme, update } = this.props;
     const cloud = provider instanceof OpenAIAdapter;
+    const custom = cloud && provider.compatible;
     return (
       <>
         <button
@@ -279,32 +283,68 @@ export class Settings extends Component<Props> {
                 <select
                   style={{ width: "auto" }}
                   value={provider.name}
-                  onChange={(e) =>
-                    this.switchProvider(e.target.value === "OpenAI")
-                  }
+                  onChange={(e) => this.switchProvider(e.target.value)}
                 >
                   <option>Ollama</option>
                   <option value="OpenAI">OpenAI API · Cloud</option>
+                  <option value="Compatible">
+                    {tr("OpenAI-compatible API")}
+                  </option>
                 </select>
               </label>
             </header>
-            {cloud && (
+            {custom && (
               <>
                 <p>
                   {tr(
-                    "OpenAI may retain data. API charges apply. Check the content before sending.",
-                  )}
-                </p>
-                <p>
-                  {tr(
-                    "Session key only. Switch to Ollama or reload to clear it. Testing sends the key to OpenAI.",
+                    "Use HTTPS or local HTTP. The key is optional and cleared when the URL changes. Testing sends it to the displayed server.",
                   )}
                 </p>
                 <label>
+                  {tr("Base URL")}
+                  <input
+                    type="url"
+                    className="apiKey baseURL"
+                    placeholder="http://127.0.0.1:1234/v1"
+                    autoComplete="off"
+                    spellCheck={false}
+                    onChange={(e) => {
+                      this.cancel();
+                      provider.setEndpoint(e.target.value);
+                      const key =
+                        this.aiSection.current?.querySelector<HTMLInputElement>(
+                          "input[type=password]",
+                        );
+                      if (key) key.value = "";
+                      this.model = "";
+                      update();
+                    }}
+                  />
+                </label>
+              </>
+            )}
+            {cloud && (
+              <>
+                {!custom && (
+                  <>
+                    <p>
+                      {tr(
+                        "OpenAI may retain data. API charges apply. Check the content before sending.",
+                      )}
+                    </p>
+                    <p>
+                      {tr(
+                        "Session key only. Switch to Ollama or reload to clear it. Testing sends the key to OpenAI.",
+                      )}
+                    </p>
+                  </>
+                )}
+                <label key={provider.name}>
                   API key
                   <input
                     className="apiKey"
                     type="password"
+                    disabled={custom && !provider.ready}
                     autoComplete="off"
                     spellCheck={false}
                     onChange={(e) => {
@@ -320,7 +360,7 @@ export class Settings extends Component<Props> {
               </>
             )}
             <header>
-              <code>{provider.endpoint}</code>
+              <code dir="ltr">{provider.endpoint}</code>
               <button
                 className="layout"
                 disabled={!!this.request || (cloud && !provider.ready)}
@@ -333,7 +373,28 @@ export class Settings extends Component<Props> {
               {tr("Only the model list is requested. No board data is sent.")}
             </p>
             {this.status && <p role="status">{tr(this.status)}</p>}
-            {this.models.length > 0 ? (
+            {custom ? (
+              <label>
+                {tr("Model ID")}
+                <input
+                  className="apiKey"
+                  list="apiModels"
+                  disabled={!provider.ready}
+                  value={this.model}
+                  placeholder="org/model"
+                  autoComplete="off"
+                  onChange={(e) => {
+                    this.model = e.target.value.trim();
+                    update();
+                  }}
+                />
+                <datalist id="apiModels">
+                  {this.models.map((id) => (
+                    <option key={id} value={id} />
+                  ))}
+                </datalist>
+              </label>
+            ) : this.models.length > 0 ? (
               <label>
                 {tr("Model")}
                 <select

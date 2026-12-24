@@ -68,6 +68,14 @@ Install and sign in to [Codex](https://developers.openai.com/codex/cli/) or [Cla
 
 Without folder access, jobs start in a temporary directory with Codex in read-only mode and shell tools disabled or Claude Code without built-in tools. CLI permissions and provider policies apply. These are external processes and may transmit data or incur charges. Use only trusted installations and prompts. LightFlow runs one job at a time with a ten-minute process limit. Shorter timeouts apply to chat and board transfer. No background agent or unattended board access is enabled.
 
+## OpenAI-compatible servers
+
+Select **OpenAI-compatible API** in the assistant or settings. Enter the server’s API base URL including its path, for example `http://127.0.0.1:1234/v1` or `https://example.org/api/v1`. Remote connections require HTTPS. HTTP is allowed for localhost, 127.0.0.1 and [::1]. Do not put credentials in the URL.
+
+Enter an optional bearer token and choose **Test connection** to request `GET /models`. Select a suggested model ID or type an ID directly if the server does not list models. LightFlow sends approved requests to `POST /chat/completions` using `model`, `messages` and `max_tokens`. The response must contain text in `choices[0].message.content`. Structured board features require a model that follows JSON instructions. The browser version also requires the server to allow cross-origin requests.
+
+The address, model and token are session-only. Editing the URL clears the token and model. Verify the destination before testing or sending. A local gateway can forward data to another service. Retention and fees depend on that service.
+
 ## Optional OpenAI Cloud
 
 In Settings, choose **AI provider → OpenAI · Cloud**, enter your own API key, test the connection and select a model. The test authenticates directly with `https://api.openai.com/v1/models` and sends no board content. Small model aliases appear first. Availability, pricing and support for structured outputs vary by model.

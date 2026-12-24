@@ -155,8 +155,44 @@ export class OllamaAdapter extends ChatAdapter {
 }
 
 export class OpenAIAdapter extends ChatAdapter {
-  readonly name = "OpenAI";
-  readonly endpoint = "https://api.openai.com/v1";
+  readonly compatible: boolean;
+  get name() {
+    return this.compatible ? "Compatible" : "OpenAI";
+  }
+  #endpoint = "";
+  get endpoint() {
+    return this.compatible ? this.#endpoint : "https://api.openai.com/v1";
+  }
+  setEndpoint(input: string) {
+    if (!this.compatible) throw Error("fixed endpoint");
+    this.setKey("");
+    this.#endpoint = "";
+    try {
+      const url = new URL(input.trim());
+      if (
+        url.username ||
+        url.password ||
+        url.search ||
+        url.hash ||
+        input.includes("?") ||
+        input.includes("#") ||
+        input.includes("\\") ||
+        /\s/.test(input.trim())
+      )
+        return;
+      if (
+        url.protocol !== "https:" &&
+        !(
+          url.protocol === "http:" &&
+          ["127.0.0.1", "localhost", "[::1]"].includes(url.hostname)
+        )
+      )
+        return;
+      this.#endpoint = url.href
+        .replace(/\/+$/, "")
+        .replace(/\/(chat\/completions|models)$/, "");
+    } catch {}
+  }
   readonly cloud = true;
   #key = "";
   #session = new AbortController();
@@ -164,9 +200,12 @@ export class OpenAIAdapter extends ChatAdapter {
     body: string,
     signal: AbortSignal,
     lines: Line[],
+    agent?: string,
+    destination?: string,
   ) => Promise<boolean>;
-  constructor(approve: OpenAIAdapter["approve"]) {
+  constructor(approve: OpenAIAdapter["approve"], compatible = false) {
     super();
+    this.compatible = compatible;
     this.approve = approve;
   }
   setKey(value: string) {
@@ -175,23 +214,54 @@ export class OpenAIAdapter extends ChatAdapter {
     this.#key = value.trim();
   }
   get ready() {
-    return !!this.#key;
+    return this.compatible ? !!this.endpoint : !!this.#key;
   }
-  private headers() {
+  private async api(signal: AbortSignal, body?: object) {
+    const headers = this.headers();
+    signal.throwIfAborted();
+    const bridge =
+      this.compatible && typeof window !== "undefined" && window.compatibleAPI;
+    if (!bridge)
+      return this.request(
+        body ? "/chat/completions" : "/models",
+        signal,
+        body,
+        headers,
+      );
+    const id = crypto.randomUUID();
+    const cancel = () => bridge.cancel(id);
+    signal.addEventListener("abort", cancel, { once: true });
+    try {
+      const text = await bridge.request(
+        id,
+        this.endpoint,
+        this.#key,
+        JSON.stringify(body),
+      );
+      signal.throwIfAborted();
+      if (!text) throw Error("Provider unavailable");
+      return JSON.parse(text) as unknown;
+    } finally {
+      signal.removeEventListener("abort", cancel);
+    }
+  }
+  private headers(): Record<string, string> {
+    if (this.compatible && this.ready && !this.#key) return {};
     if (!this.ready) throw Error("missing-key");
     return { Authorization: "Bearer " + this.#key };
   }
   async listModels(signal: AbortSignal) {
-    const result = await this.request(
-      "/models",
+    const result = await this.api(
       AbortSignal.any([signal, this.#session.signal]),
-      undefined,
-      this.headers(),
     );
-    return z
-      .object({ data: z.array(z.object({ id: z.string() })) })
+    const ids = z
+      .object({
+        data: z.array(z.object({ id: z.string().trim().min(1).max(512) })),
+      })
       .parse(result)
-      .data.map((m) => m.id)
+      .data.map((m) => m.id);
+    if (this.compatible) return [...new Set(ids)].sort();
+    return ids
       .filter(
         (id) =>
           /^(gpt-|o[134]($|-))/.test(id) &&
@@ -217,16 +287,28 @@ export class OpenAIAdapter extends ChatAdapter {
     active.throwIfAborted();
     const body = {
       model,
-      store: false,
-      max_completion_tokens: tokens,
-      ...(/^gpt-5(\.|-|$)|^o[134]/.test(model)
-        ? { reasoning_effort: "low" }
-        : {}),
+      ...(this.compatible
+        ? { max_tokens: tokens }
+        : {
+            store: false,
+            max_completion_tokens: tokens,
+            ...(/^gpt-5(\.|-|$)|^o[134]/.test(model)
+              ? { reasoning_effort: "low" }
+              : {}),
+          }),
       messages: [
-        { role: "system", content: system },
+        {
+          role: "system",
+          content:
+            this.compatible && format
+              ? system +
+                " Return only JSON matching this schema: " +
+                JSON.stringify(format)
+              : system,
+        },
         ...lines.map(({ role, content }) => ({ role, content })),
       ],
-      ...(format
+      ...(format && !this.compatible
         ? {
             response_format: {
               type: "json_schema",
@@ -243,21 +325,26 @@ export class OpenAIAdapter extends ChatAdapter {
           }
         : {}),
     };
-    if (!(await this.approve(JSON.stringify(body, null, 2), active, lines)))
+    if (
+      !(await this.approve(
+        JSON.stringify(body, null, 2),
+        active,
+        lines,
+        undefined,
+        this.compatible ? this.endpoint + "/chat/completions" : undefined,
+      ))
+    )
       throw Error("declined");
     active.throwIfAborted();
-    const result = await this.request(
-      "/chat/completions",
-      active,
-      body,
-      this.headers(),
-    );
+    const result = await this.api(active, body);
     return z
       .object({
         choices: z
           .array(
             z.object({
-              finish_reason: z.literal("stop"),
+              finish_reason: this.compatible
+                ? z.literal("stop").nullish()
+                : z.literal("stop"),
               message: z.object({ content: z.string().trim().min(1) }),
             }),
           )

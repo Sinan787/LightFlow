@@ -9,3 +9,14 @@ interface Window {
     cancel: () => void;
   };
 }
+interface Window {
+  compatibleAPI?: {
+    request: (
+      id: string,
+      base: string,
+      key: string,
+      body?: string,
+    ) => Promise<string | null>;
+    cancel: (id: string) => void;
+  };
+}

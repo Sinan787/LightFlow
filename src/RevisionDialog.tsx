@@ -323,7 +323,7 @@ export class RevisionDialog extends Component<Props> {
             <p>
               {model} ·{" "}
               {this.props.provider.cloud
-                ? "OpenAI · Cloud"
+                ? this.props.provider.endpoint
                 : tr(
                     "Only this project, its tasks, your instruction and today’s date are shared locally.",
                   )}
