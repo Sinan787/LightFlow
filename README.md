@@ -1,5 +1,7 @@
 # LightFlow
 
+Created by [Sinan787](https://github.com/Sinan787).
+
 LightFlow is a local-first Kanban app with Gantt timelines, a calendar and optional on-device AI through Ollama. Organize projects and tasks without an account. The interface supports English, German, French, Spanish and Turkish.
 
 ## Desktop

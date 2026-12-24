@@ -39,7 +39,7 @@
   "version": "0.1.0",
   "description": "Offline Kanban boards, schedules and local AI planning",
   "productName": "LightFlow",
-  "author": "LightFlow",
+  "author": "Sinan787",
   "main": "desktop/main.cjs",
   "build": {
     "appId": "app.lightflow.desktop",
